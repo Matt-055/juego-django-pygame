@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="es">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego en Línea</title>
+    <style>
+        body {
+            background: #1a1a2e;
+            color: white;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            color: #00adb5;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .game-window {
+            width: 1000px;
+            height: 500px;
+            margin: 20px auto;
+            border: 3px solid #00adb5;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0, 173, 181, 0.3);
+            position: relative;
+        }
+        
+        #game-stream {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        
+        .game-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+        
+        .victory-message {
+            background: #393e46;
+            padding: 40px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid #00adb5;
+            max-width: 500px;
+        }
+        
+        .victory-message h3 {
+            color: #4CAF50;
+            margin-bottom: 20px;
+            font-size: 2rem;
+        }
+        
+        .victory-message h3.juego-completado {
+            color: #FFD700;
+            animation: brillo 2s infinite alternate;
+        }
+        
+        @keyframes brillo {
+            from { text-shadow: 0 0 5px #FFD700; }
+            to { text-shadow: 0 0 20px #FFD700, 0 0 30px #FF4500; }
+        }
+        
+        .victory-message p {
+            margin-bottom: 30px;
+            font-size: 1.2rem;
+            color: #00adb5;
+        }
+        
+        .btn {
+            padding: 15px 40px;
+            margin: 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.1rem;
+            transition: all 0.3s;
+        }
+        
+        .btn:hover {
+            transform: scale(1.05);
+        }
+        
+        .btn-next {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .btn-restart {
+            background: #2196F3;
+            color: white;
+        }
+        
+        .btn-menu {
+            background: #ff5722;
+            color: white;
+        }
+        
+        .btn-back {
+            background: #ff5722;
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 20px;
+            border-radius: 5px;
+        }
+        
+        .controls {
+            text-align: center;
+            margin: 20px 0;
+            padding: 20px;
+            background: #222831;
+            border-radius: 10px;
+        }
+        
+        .key {
+            display: inline-block;
+            background: #393e46;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            border: 2px solid #00adb5;
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            padding: 15px;
+            background: #222831;
+            border-radius: 10px;
+        }
+        
+        .info-item {
+            text-align: center;
+        }
+        
+        .info-item h4 {
+            color: #00adb5;
+            margin-bottom: 5px;
+        }
+        
+        .power-up-active {
+            color: #ffeb3b;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Juego en Línea</h1>
+            <p>Controla tu personaje con las teclas de flecha</p>
+        </header>
+
+        <div class="game-window">
+            <img id="game-stream" src="{% url 'video_feed' %}" alt="Juego en vivo">
+            
+            <div class="game-overlay" id="victory-overlay">
+                <div class="victory-message">
+                    <h3 id="titulo-victoria">¡NIVEL COMPLETADO!</h3>
+                    <p id="mensaje-victoria">Has alcanzado la corona. ¿Qué quieres hacer ahora?</p>
+                    <div id="botones-victoria">
+                        <button class="btn btn-next" onclick="siguienteNivel()">Siguiente Nivel</button>
+                        <button class="btn btn-restart" onclick="reiniciarJuego()">Repetir Nivel</button>
+                        <button class="btn btn-menu" onclick="irAlMenu()">Volver al Menú</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="game-info">
+            <div class="info-item">
+                <h4>POWER-UP</h4>
+                <p id="power-up-status">INACTIVO</p>
+            </div>
+            <div class="info-item">
+                <h4>OBJETIVO</h4>
+                <p>🏆 Llegar a la corona</p>
+            </div>
+            <div class="info-item">
+                <h4>NIVEL</h4>
+                <p id="nivel-actual">1</p>
+            </div>
+        </div>
+
+        <div class="controls">
+            <h3>CONTROLES</h3>
+            <div>
+                <div class="key">↑</div>
+                <div class="key">↓</div>
+                <div class="key">←</div>
+                <div class="key">→</div>
+            </div>
+            <p>Usa las flechas del teclado para moverte</p>
+        </div>
+
+        <div style="text-align: center; margin-top: 30px;">
+            <a href="{% url 'seleccion_personaje' %}" class="btn-back">
+                Volver a selección de personajes
+            </a>
+        </div>
+    </div>
+
+    <!-- Audio Elements con rutas estáticas de Django -->
+    <audio id="bg-music" loop preload="auto">
+        <source src="{% static 'audio/Let\'sGoTogether.mp3' %}" type="audio/mpeg">
+    </audio>
+    
+    <audio id="powerup-sound" preload="auto">
+        <source src="{% static 'audio/accel.mp3' %}" type="audio/mpeg">
+    </audio>
+    
+    <audio id="game-clear-sound" preload="auto">
+        <source src="{% static 'audio/game-clear.mp3' %}" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // ========== SISTEMA DE SONIDO MEJORADO ==========
+        // Elementos de audio
+        const bgMusic = document.getElementById('bg-music');
+        const powerupSound = document.getElementById('powerup-sound');
+        const gameClearSound = document.getElementById('game-clear-sound');
+        
+        // Variable para Web Audio API
+        let audioContext;
+        let gainNode;
+        
+        // Inicializar sonidos
+        function initializeAudio() {
+            // Configurar volúmenes fijos
+            bgMusic.volume = 0.4;  // Volumen más bajo para música de fondo
+            powerupSound.volume = 0.7;
+            
+            // Configurar Web Audio API para amplificar el sonido de victoria
+            setupAudioContext();
+            
+            // Iniciar música de fondo
+            startBackgroundMusic();
+            
+            // Permitir que el usuario inicie el audio con un clic en cualquier parte
+            document.addEventListener('click', startBackgroundMusic, { once: true });
+            document.addEventListener('click', setupAudioContext, { once: true });
+        }
+        
+        function setupAudioContext() {
+            // Crear AudioContext para poder amplificar el sonido
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioContext = new AudioContext();
+                
+                // Conectar gameClearSound a un gain node para amplificarlo
+                const source = audioContext.createMediaElementSource(gameClearSound);
+                gainNode = audioContext.createGain();
+                
+                // AMPLIFICAR 3 VECES (300% del volumen normal)
+                gainNode.gain.value = 3.0;  // ¡Triple de volumen!
+                
+                source.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                console.log("AudioContext configurado con amplificación 3x");
+            } catch (e) {
+                console.log("Web Audio API no disponible, usando volumen normal:", e);
+            }
+        }
+        
+        function startBackgroundMusic() {
+            bgMusic.play().catch(e => {
+                console.log("Esperando interacción del usuario para iniciar sonido");
+            });
+        }
+        
+        // ========== LÓGICA DEL JUEGO ==========
+        let juegoCongelado = false;
+        let nivelActual = 1;
+        const ULTIMO_NIVEL = 5;
+        let isPowerUpActive = false;
+        let powerUpTimeout = null;
+
+        document.addEventListener('keydown', function(e) {
+            if (juegoCongelado) return;
+            
+            let dir = null;
+            if (e.key === "ArrowUp") dir = "arriba";
+            else if (e.key === "ArrowDown") dir = "abajo";
+            else if (e.key === "ArrowLeft") dir = "izquierda";
+            else if (e.key === "ArrowRight") dir = "derecha";
+
+            if (dir) moverPersonaje(dir);
+        });
+
+        function moverPersonaje(direccion) {
+            if (juegoCongelado) return;
+            
+            fetch(`/mover/?direccion=${direccion}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.powerup_tocado) activarPowerUp();
+                    if (data.corona_alcanzada) {
+                        juegoCongelado = true;
+                        actualizarMensajeVictoria();
+                        document.getElementById('victory-overlay').style.display = 'flex';
+                        
+                        // Detener música de fondo y reproducir sonido de victoria solo en nivel 5
+                        if (nivelActual === ULTIMO_NIVEL) {
+                            stopBackgroundMusic();
+                            playGameClearSound();
+                        }
+                        console.log('¡Nivel completado!');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error al mover:', error);
+                });
+        }
+
+        function activarPowerUp() {
+            const status = document.getElementById('power-up-status');
+            status.textContent = 'ACTIVO ⚡';
+            status.classList.add('power-up-active');
+            
+            // Reproducir sonido de power-up (sin pausar la música principal)
+            playPowerUpSound();
+            
+            isPowerUpActive = true;
+            
+            // Configurar timer para desactivar power-up (5 segundos)
+            powerUpTimeout = setTimeout(() => {
+                desactivarPowerUp();
+            }, 5000);
+        }
+        
+        function desactivarPowerUp() {
+            const status = document.getElementById('power-up-status');
+            status.textContent = 'INACTIVO';
+            status.classList.remove('power-up-active');
+            
+            isPowerUpActive = false;
+        }
+        
+        function playPowerUpSound() {
+            // Reiniciar y reproducir sonido de power-up
+            powerupSound.currentTime = 0;
+            powerupSound.play().catch(e => console.log("Error reproduciendo power-up:", e));
+        }
+        
+        function stopBackgroundMusic() {
+            // Detener música de fondo suavemente
+            bgMusic.pause();
+            bgMusic.currentTime = 0; // Reiniciar la música
+        }
+        
+        function playGameClearSound() {
+            // Asegurarse de que la música de fondo esté detenida
+            stopBackgroundMusic();
+            
+            // Detener cualquier otro sonido
+            powerupSound.pause();
+            powerupSound.currentTime = 0;
+            
+            // Asegurarse de que el AudioContext esté activo
+            if (audioContext && audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+            
+            // Esperar un momento y reproducir sonido de juego completado MUY FUERTE
+            setTimeout(() => {
+                try {
+                    gameClearSound.currentTime = 0;
+                    
+                    // Si tenemos AudioContext, usar volumen amplificado
+                    if (audioContext) {
+                        // Intentar maximizar aún más si es posible
+                        if (gainNode) {
+                            gainNode.gain.value = 3.0; // Triple de volumen
+                        }
+                        
+                        // Asegurar que el volumen del elemento también esté al máximo
+                        gameClearSound.volume = 1.0;
+                        
+                        // Reproducir a través del AudioContext
+                        gameClearSound.play().catch(e => {
+                            console.log("Error con AudioContext, intentando método normal:", e);
+                            // Fallback a método normal
+                            gameClearSound.volume = 1.0;
+                            gameClearSound.play();
+                        });
+                    } else {
+                        // Fallback: volumen máximo normal
+                        gameClearSound.volume = 1.0;
+                        gameClearSound.play();
+                    }
+                    
+                    console.log("Reproduciendo sonido de victoria con volumen amplificado");
+                } catch (e) {
+                    console.log("Error reproduciendo game-clear:", e);
+                    
+                    // Último intento: configurar volumen muy alto y reproducir
+                    gameClearSound.volume = 1.0;
+                    gameClearSound.currentTime = 0;
+                    gameClearSound.play().catch(e2 => console.log("Error final:", e2));
+                }
+            }, 200);
+        }
+
+        function actualizarMensajeVictoria() {
+            const titulo = document.getElementById('titulo-victoria');
+            const mensaje = document.getElementById('mensaje-victoria');
+            const botonSiguiente = document.querySelector('.btn-next');
+            
+            if (nivelActual >= ULTIMO_NIVEL) {
+                // ÚLTIMO NIVEL COMPLETADO
+                titulo.textContent = '¡JUEGO COMPLETADO!';
+                titulo.classList.add('juego-completado');
+                mensaje.textContent = '¡Felicidades! Has completado todos los niveles del juego.';
+                
+                // Ocultar botón "Siguiente Nivel"
+                if (botonSiguiente) {
+                    botonSiguiente.style.display = 'none';
+                }
+            } else {
+                // NIVEL NORMAL COMPLETADO
+                titulo.textContent = '¡NIVEL COMPLETADO!';
+                titulo.classList.remove('juego-completado');
+                mensaje.textContent = 'Has alcanzado la corona. ¿Qué quieres hacer ahora?';
+                
+                // Mostrar botón "Siguiente Nivel" si estaba oculto
+                if (botonSiguiente) {
+                    botonSiguiente.style.display = 'inline-block';
+                }
+            }
+        }
+
+        function reiniciarJuego() {
+            console.log('Reiniciando nivel actual...');
+            
+            document.getElementById('victory-overlay').style.display = 'none';
+            
+            // Reanudar música si estaba pausada (solo si no es nivel 5)
+            if (nivelActual !== ULTIMO_NIVEL && bgMusic.paused) {
+                startBackgroundMusic();
+            }
+            
+            // Detener sonido de victoria si está sonando
+            gameClearSound.pause();
+            gameClearSound.currentTime = 0;
+            
+            // Limpiar power-up si estaba activo
+            if (powerUpTimeout) {
+                clearTimeout(powerUpTimeout);
+                desactivarPowerUp();
+            }
+            
+            fetch('/mover/?direccion=resetear')
+                .then(r => r.json())
+                .then(data => {
+                    juegoCongelado = false;
+                    
+                    const video = document.getElementById('game-stream');
+                    const timestamp = new Date().getTime();
+                    video.src = `{% url 'video_feed' %}?t=${timestamp}`;
+                    
+                    console.log('Nivel reiniciado');
+                })
+                .catch(error => {
+                    console.error('Error al reiniciar:', error);
+                    window.location.reload();
+                });
+        }
+
+        function siguienteNivel() {
+            console.log('Cargando siguiente nivel...');
+            
+            document.getElementById('victory-overlay').style.display = 'none';
+            
+            // Verificar si es el último nivel
+            if (nivelActual >= ULTIMO_NIVEL) {
+                alert('¡Ya completaste todos los niveles!');
+                reiniciarJuego();
+                return;
+            }
+            
+            // Reanudar música si estaba pausada
+            if (bgMusic.paused) {
+                startBackgroundMusic();
+            }
+            
+            // Detener sonido de victoria si está sonando
+            gameClearSound.pause();
+            gameClearSound.currentTime = 0;
+            
+            // Limpiar power-up si estaba activo
+            if (powerUpTimeout) {
+                clearTimeout(powerUpTimeout);
+                desactivarPowerUp();
+            }
+            
+            fetch(`/cambiar_nivel/?nivel=${nivelActual + 1}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        nivelActual++;
+                        document.getElementById('nivel-actual').textContent = nivelActual;
+                        
+                        juegoCongelado = false;
+                        
+                        const video = document.getElementById('game-stream');
+                        const timestamp = new Date().getTime();
+                        video.src = `{% url 'video_feed' %}?t=${timestamp}`;
+                        
+                        console.log(`Nivel ${nivelActual} cargado`);
+                        
+                        // Mensaje especial para niveles altos
+                        if (nivelActual === 3) {
+                            alert('¡Nivel 3 - Laberinto Complejo! Buena suerte.');
+                        } else if (nivelActual === 4) {
+                            alert('¡Nivel 4 - Desafío Extremo! Prepárate.');
+                        } else if (nivelActual === 5) {
+                            alert('¡NIVEL FINAL - ¡TODO O NADA!');
+                        } else {
+                            alert(`¡Nivel ${nivelActual}!`);
+                        }
+                    } else {
+                        console.error('Error cambiando nivel');
+                        reiniciarJuego();
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    reiniciarJuego();
+                });
+        }
+
+        function irAlMenu() {
+            // Detener todos los sonidos
+            bgMusic.pause();
+            powerupSound.pause();
+            gameClearSound.pause();
+            
+            window.location.href = "{% url 'menu_principal' %}";
+        }
+        
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', function() {
+            actualizarMensajeVictoria();
+            initializeAudio();
+        });
+    </script>
+</body>
+</html>

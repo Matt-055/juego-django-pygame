@@ -1,0 +1,438 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Selección de Personajes</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            font-family: 'Arial', sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 20px;
+        }
+        
+        .title {
+            font-size: 3.5rem;
+            background: linear-gradient(90deg, #00adb5, #4ecca3);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 5px 15px rgba(0, 173, 181, 0.2);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: #a0a0c0;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        
+        .characters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-top: 30px;
+        }
+        
+        .character-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .character-card:hover {
+            transform: translateY(-10px);
+            border-color: #00adb5;
+            box-shadow: 0 15px 30px rgba(0, 173, 181, 0.3);
+        }
+        
+        .character-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #00adb5, #4ecca3);
+            border-radius: 20px 20px 0 0;
+        }
+        
+        .character-image {
+            width: 200px;
+            height: 200px;
+            object-fit: contain;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            transition: transform 0.3s ease;
+        }
+        
+        .character-card:hover .character-image {
+            transform: scale(1.05);
+        }
+        
+        .character-name {
+            font-size: 2rem;
+            color: #00adb5;
+            margin-bottom: 15px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .select-button {
+            background: linear-gradient(90deg, #00adb5, #4ecca3);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 10px;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+        
+        .select-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #4ecca3, #00adb5);
+            transition: left 0.5s ease;
+            z-index: -1;
+        }
+        
+        .select-button:hover::before {
+            left: 0;
+        }
+        
+        .select-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(0, 173, 181, 0.4);
+        }
+        
+        .character-stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+            color: #ffd369;
+            font-weight: bold;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #a0a0c0;
+            margin-top: 5px;
+        }
+        
+        .character-description {
+            color: #b0b0d0;
+            line-height: 1.6;
+            margin: 20px 0;
+            font-size: 1rem;
+            min-height: 60px;
+        }
+        
+        .back-button {
+            display: inline-block;
+            background: #ff5722;
+            color: white;
+            padding: 12px 30px;
+            text-decoration: none;
+            border-radius: 50px;
+            font-weight: bold;
+            margin-top: 40px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .back-button:hover {
+            background: #ff6b3d;
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(255, 87, 34, 0.3);
+        }
+        
+        @media (max-width: 768px) {
+            .characters-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .title {
+                font-size: 2.5rem;
+            }
+            
+            .character-card {
+                padding: 20px;
+            }
+            
+            .character-image {
+                width: 150px;
+                height: 150px;
+            }
+        }
+        
+        .loading {
+            text-align: center;
+            font-size: 1.2rem;
+            color: #00adb5;
+            padding: 40px;
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        
+        .sound-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid #00adb5;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 50px;
+            cursor: pointer;
+            z-index: 100;
+            font-size: 24px;
+        }
+        
+        .sound-toggle:hover {
+            background: rgba(0, 173, 181, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <!-- Botón para controlar el sonido -->
+    <div class="sound-toggle" id="sound-toggle" onclick="toggleMusic()">🔊</div>
+
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🎮 Selección de Personajes</h1>
+            <p class="subtitle">Elige a tu campeón para la aventura. Cada personaje tiene habilidades únicas y características especiales.</p>
+        </div>
+        
+        {% if manzana %}
+            <div class="characters-grid">
+                {% for personaje in manzana %}
+                    <div class="character-card">
+                        <div class="pulse">
+                            <h2 class="character-name">{{ personaje.nombre }}</h2>
+                            <img src="{{ personaje.imagen.url }}" alt="{{ personaje.nombre }}" class="character-image">
+                        </div>
+                        
+                        <div class="character-stats">
+                            <div class="stat">
+                                <div class="stat-value">🔥</div>
+                                <div class="stat-label">Fuerza</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-value">⚡</div>
+                                <div class="stat-label">Velocidad</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-value">🛡️</div>
+                                <div class="stat-label">Defensa</div>
+                            </div>
+                        </div>
+                        
+                        <p class="character-description">
+                            {% if personaje.descripcion %}
+                                {{ personaje.descripcion }}
+                            {% else %}
+                                Un valiente héroe listo para la acción. ¡Únete a la aventura!
+                            {% endif %}
+                        </p>
+                        
+                        <!-- USAR LA URL CORRECTA DE DJANGO -->
+                        <button class="select-button" onclick="seleccionarPersonaje('{{ personaje.nombre }}')">
+                            🎯 Seleccionar {{ personaje.nombre }}
+                        </button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="loading">
+                <p>⚠️ No hay personajes disponibles en este momento.</p>
+            </div>
+        {% endif %}
+        
+        <div style="text-align: center; margin-top: 50px;">
+            <a href="{% url 'menu_principal' %}" class="back-button">
+                ↩️ Volver al Menú Principal
+            </a>
+        </div>
+    </div>
+
+    <!-- Elementos de audio -->
+    <audio id="character-select-music" loop preload="auto">
+        <source src="{% static 'audio/Super Smash Bros Melee Soundtrack - Character Select [0q_MSMUEhoU].mp3' %}" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // ========== SISTEMA DE SONIDO ==========
+        const characterSelectMusic = document.getElementById('character-select-music');
+        const soundToggle = document.getElementById('sound-toggle');
+        let isMusicPlaying = true;
+        
+        // Inicializar sonidos
+        function initializeAudio() {
+            // Configurar volúmenes
+            characterSelectMusic.volume = 0.5;
+            
+            // Iniciar música de fondo para selección de personajes
+            startCharacterSelectMusic();
+            
+            // Permitir que el usuario active el audio con un clic
+            document.addEventListener('click', startCharacterSelectMusic, { once: true });
+        }
+        
+        function startCharacterSelectMusic() {
+            if (isMusicPlaying) {
+                characterSelectMusic.play().catch(e => {
+                    console.log("Esperando interacción del usuario para iniciar música");
+                });
+            }
+        }
+        
+        function toggleMusic() {
+            if (isMusicPlaying) {
+                characterSelectMusic.pause();
+                soundToggle.textContent = '🔇';
+            } else {
+                characterSelectMusic.play();
+                soundToggle.textContent = '🔊';
+            }
+            isMusicPlaying = !isMusicPlaying;
+        }
+        
+        // ========== LÓGICA DE SELECCIÓN ==========
+        function seleccionarPersonaje(nombre) {
+            // Mostrar confirmación
+            if (confirm(`¿Estás seguro de seleccionar a ${nombre}?`)) {
+                // Animación de selección
+                const button = event.target;
+                const originalText = button.innerHTML;
+                button.innerHTML = '🎯 Seleccionando...';
+                button.disabled = true;
+                button.style.opacity = '0.8';
+                
+                // Detener música antes de redirigir
+                characterSelectMusic.pause();
+                
+                // IMPORTANTE: Usar la URL de Django correctamente
+                // Opción 1: Si tienes una URL nombrada en urls.py
+                // window.location.href = "{% url 'personaje_seleccionado' 'nombre_placeholder' %}".replace('nombre_placeholder', nombre);
+                
+                // Opción 2: Si NO tienes URL nombrada, usar la ruta directa
+                // Ajusta esta ruta según tu configuración de Django:
+                window.location.href = `/juego/?personaje=${encodeURIComponent(nombre)}`;
+                
+                // Opción 3: Si tienes una vista que maneje la selección de personaje
+                // window.location.href = `/seleccionar_personaje/?nombre=${encodeURIComponent(nombre)}`;
+                
+                // Opción 4: Si quieres mantener el personaje en sesión
+                // fetch(`/guardar_personaje/?nombre=${encodeURIComponent(nombre)}`)
+                //     .then(() => {
+                //         window.location.href = "/juego/";
+                //     });
+            }
+        }
+        
+        // Efecto hover en las tarjetas
+        document.querySelectorAll('.character-card').forEach(card => {
+            card.addEventListener('mouseenter', function() {
+                this.style.transform = 'translateY(-10px)';
+            });
+            
+            card.addEventListener('mouseleave', function() {
+                this.style.transform = 'translateY(0)';
+            });
+        });
+        
+        // Efecto de carga inicial
+        document.addEventListener('DOMContentLoaded', function() {
+            const cards = document.querySelectorAll('.character-card');
+            cards.forEach((card, index) => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                
+                setTimeout(() => {
+                    card.style.transition = 'all 0.5s ease';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, index * 200);
+            });
+            
+            // Inicializar audio
+            initializeAudio();
+        });
+        
+        // Detener música al salir de la página
+        window.addEventListener('beforeunload', function() {
+            characterSelectMusic.pause();
+        });
+        
+        // También detener música al volver al menú
+        document.querySelector('.back-button').addEventListener('click', function() {
+            characterSelectMusic.pause();
+        });
+    </script>
+</body>
+</html>

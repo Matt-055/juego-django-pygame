@@ -1,0 +1,19 @@
+# Entorno virtual
+doppuding/
+venv/
+
+# Base de datos
+db.sqlite3
+*.db
+
+# Archivos Django
+__pycache__/
+*.pyc
+
+# Media files
+media/
+
+# Sistema
+.DS_Store
+Thumbs.db
+doppuding/

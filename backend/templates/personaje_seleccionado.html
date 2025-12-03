@@ -1,0 +1,6 @@
+{% if personaje %}
+    <h1>{{ personaje.nombre }}</h1>
+    <img src={{ personaje.imagen.url }}>
+{% else %}
+    <h1>No hay personaje</h1>
+{% endif %}

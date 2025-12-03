@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <title>Menu Principal</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #000000ff;
+            color: #fff;
+            font-family: Arial, sans-serif;
+        }
+        h1 {
+            font-size: 4rem;
+            margin-bottom: 50px;
+        }
+        a.button {
+            padding: 15px 30px;
+            background-color: #fe0000ff;
+            color: white;
+            text-decoration: none;
+            font-size: 1.5rem;
+            border-radius: 8px;
+            transition: background-color 0.3s;
+        }
+        a.button:hover {
+            background-color: #e600ffff;
+        }
+    </style>
+</head>
+<body>
+    <h1>Mighty Action X</h1>
+    <a href="{% url 'seleccion_personaje' %}" class="button">Game Start</a>
+
+    <!-- 🎵 Sonido al cargar -->
+    <audio id="intro-sound" src="{% static 'audio/sound-mighty-action-xfull-1.mp3' %}" preload="auto"></audio>
+
+    <script>
+        window.addEventListener("load", () => {
+            const audio = document.getElementById("intro-sound");
+            audio.play().catch(() => {
+                console.warn("El navegador bloqueó la reproducción automática hasta que el usuario interactúe.");
+            });
+        });
+    </script>
+</body>
+</html>
